@@ -4,7 +4,8 @@ import {User} from "../models/user.model.js";
 import {uploadOnCloudinary,deleteFromCloudinary} from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken";
-import { json } from "express";
+// import { json } from "express";
+import mongoose from "mongoose";
 
 
 const generateAccessAndRefreshToken = async(userId) => {
@@ -32,7 +33,7 @@ const registerUser = asyncHandler( async(req, res) => {
     // console.log("Received fields:", { fullName, email, username, password });
 
     if(
-        [fullName, email, username, password].some((field) => field?.trim() === "")
+        [fullName, email, username, password].some((field) => !field || field.trim() === "")
     ){
         throw new ApiError(400, "All fields are required");   
     }
@@ -64,7 +65,10 @@ const registerUser = asyncHandler( async(req, res) => {
 
     const user =await User.create({
         fullName,
-        avatar: avatar.url,
+        avatar: {
+            url: avatar.url,
+            public_id: avatar.public_id
+        },
         coverImage: coverImage?.url || "",
         email,
         password,
@@ -79,7 +83,7 @@ const registerUser = asyncHandler( async(req, res) => {
     }
     
     return res.status(201).json(
-        new ApiResponse(200, createdUser, "User registered successfully!!!")
+        new ApiResponse(201, createdUser, "User registered successfully!!!")
     )
 
 })
@@ -87,14 +91,17 @@ const registerUser = asyncHandler( async(req, res) => {
 const loginUser = asyncHandler( async(req, res) => {
 
     const {email, username, password} = req.body
-    console.log(email);
+    // console.log(email);
 
     if(!username && !email){
         throw new ApiError(400, "Username or email is required to Login")
     }
+   if(!password){
+    throw new ApiError(400, "Password is required")
+   }
 
     const user =await User.findOne({
-        $or: [{username}, {email}]
+        $or: [{ username: username?.toLowerCase() }, { email: email?.toLowerCase() }]
     })
 
     if(!user){
@@ -140,8 +147,8 @@ const logoutUser = asyncHandler( async(req, res) => {
     await User.findByIdAndUpdate(
         req.user._id, 
         {
-            $set: {
-            refreshToken: undefined
+            $unset: {
+            refreshToken: 1
             }
         },
         {
@@ -189,19 +196,13 @@ const refreshAccessToken = asyncHandler( async(req, res) => {
          httpOnly: true,
          secure: true   // only on https
      }
-     const { accessToken, newrefreshToken } = await generateAccessAndRefreshToken(user._id)
+     const { accessToken, refreshToken: newRefreshToken } = await generateAccessAndRefreshToken(user._id)
  
      return res
      .status(200)
      .cookie("accessToken", accessToken, options)
      .cookie("refreshToken", newrefreshToken, options)
-     json(
-         new ApiResponse(
-             200,
-             { accessToken, refreshToken: newrefreshToken },
-             "Access token refreshed successfully"
-         )
-     )
+     .json(new ApiResponse(200,{ accessToken, refreshToken: newrefreshToken },"Access token refreshed successfully"))
    } catch (error) {
      throw new ApiError(401, error?.message || "Invalid refresh token")
    }
@@ -252,7 +253,7 @@ const updateAccountDetails = asyncHandler(async(req, res) =>{
            }
         },
         {new: true}
-    ).select("-password")
+    ).select("-password -refreshToken")
 
     return res
     .status(200)
@@ -272,6 +273,12 @@ const updateUserAvatar = asyncHandler(async(req, res) =>{
         throw new ApiError(400, "Error in uploading avatar image")
     }
 
+   // delete the old avatar from Cloudinary
+    const oldAvatarPublicId = req.user?.avatar?.public_id
+    if(oldAvatarPublicId){
+        await deleteFromCloudinary(oldAvatarPublicId)
+    }
+
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
@@ -283,7 +290,7 @@ const updateUserAvatar = asyncHandler(async(req, res) =>{
             }
         },
         {new: true}
-    ).select("-password")
+    ).select("-password -refreshToken")
 
     return res
     .status(200)
@@ -298,28 +305,25 @@ const deleteUserAvatar = asyncHandler(async (req, res) => {
   }
 
   // Delete from Cloudinary
-  const deleteavatar = await deleteFromCloudinary(user.avatar.public_id);
+  await deleteFromCloudinary(user.avatar.public_id);
 
   // Clear from DB
-   const deleteuser = await User.findByIdAndUpdate(
-        req.user?._id,
-        {
-            $set: {
-                avatar: {
-                    url: "",
-                    public_id: ""
-                }
-            }
-        },
-        {new: true}
-    ).select("-password")
-  
-
-  await user.save({ validateBeforeSave: false });
+  const updatedUser = await User.findByIdAndUpdate(
+    req.user?._id,
+    {
+      $set: {
+        avatar: {
+          url: "",
+          public_id: ""
+        }
+      }
+    },
+    { new: true }
+  ).select("-password -refreshToken")
 
   return res
   .status(200)
-  .json(new ApiResponse(200, "Avatar deleted successfully"))
+  .json(new ApiResponse(200, updatedUser, "Avatar deleted successfully"))
 })
 
 
@@ -332,7 +336,7 @@ const updateUserCoverImage = asyncHandler(async(req, res) =>{
 
     const coverImage = await uploadOnCloudinary(coverImageLocalPath)
 
-    if(!coverImage.url){
+    if(!coverImage?.url){
         throw new ApiError(400, "Error in uploading cover image")
     }
 
@@ -344,7 +348,7 @@ const updateUserCoverImage = asyncHandler(async(req, res) =>{
             }
         },
         {new: true}
-    ).select("-password")
+    ).select("-password -refreshToken")
 
     return res
     .status(200)
@@ -366,18 +370,18 @@ const getUserChannelProfile = asyncHandler(async(req, res) => {
         },
         {
             $lookup: {
-                from: "Subscription",
+                from: "subscriptions",
                 localField: "_id",
                 foreignField: "channel",
-                as: "Subscribers"
+                as: "subscribers"
             }
         },
         {
             $lookup: {
-                from: "Subscription",
+                from: "subscriptions",
                 localField: "_id",
                 foreignField: "subscriber",
-                as: "SubscribedTo"
+                as: "subscribedTo"
             }
         },
         {
@@ -386,7 +390,7 @@ const getUserChannelProfile = asyncHandler(async(req, res) => {
                     $size: "$subscribers"
                 },
                 channelsSubscribedToCount: {
-                    $size: "subscribedTo"
+                    $size: "$subscribedTo"
                 },
                 isSubscribed: {
                     $cond: {

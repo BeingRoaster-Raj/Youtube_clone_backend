@@ -26,10 +26,12 @@ import fs from 'fs'  // fs-file system module->to handle files in nodejs-> read,
             fs.unlinkSync(localFilePath)
             return response;
         }catch(error){
-            fs.unlinkSync(localFilePath); // remove file from local uploads folder as the upload failed
-            console.log("Error while uploading file on cloudinary", error);
-            return null;
-        }
+    if(fs.existsSync(localFilePath)){
+        fs.unlinkSync(localFilePath); // remove file from local uploads folder as the upload failed
+    }
+    console.log("Error while uploading file on cloudinary", error);
+    return null;
+}
      }
 
      const deleteFromCloudinary = async (public_id) => {

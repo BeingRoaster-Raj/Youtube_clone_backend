@@ -10,12 +10,14 @@ dotenv.config({
     path: './.env'
 })
 // console.log("MONGO URL =", process.env.MONGODB_URL);
+const PORT = process.env.PORT || 8000
+
 connectDB()
 .then(() => {
-    app.listen(process.env.PORT || 8000, () => {
-        console.log(`Server run kar raha hai ! Nacho: ${process.env.PORT}`);
+    app.listen(PORT, () => {
+        console.log(`Server is running on port: ${PORT}`);
     })
 })
 .catch((err) => {
-    console.log("MongoDB ka wire connection toot gaya hai!! check kar chu**...", err);
+    console.log("MongoDB connection failed!", err);
 })

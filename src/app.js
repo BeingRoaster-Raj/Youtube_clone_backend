@@ -29,4 +29,16 @@ app.use("/api/v1/users", userRouter)
 
 // http://localhost:8000/api/v1/users/register
 
+// global error handler (must be after all routes)
+app.use((err, req, res, next) => {
+    const statusCode = err.statusCode || 500
+
+    return res.status(statusCode).json({
+        success: false,
+        statusCode,
+        message: err.message || "Internal Server Error",
+        errors: err.errors || []
+    })
+})
+
 export { app };

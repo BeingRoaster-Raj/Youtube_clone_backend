@@ -117,4 +117,8 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
+# keep the temp folder, but not the uploaded files inside it
+public/temp/*
+!public/temp/.gitkeep
+
 # End of https://mrkandreev.name/snippets/gitignore-generator/#Node

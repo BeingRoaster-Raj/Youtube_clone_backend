@@ -15,7 +15,7 @@ import {
 } from "../controllers/user.controller.js";
 import { upload} from "../middlewares/Multer.middleware.js";
 import { veriftJWT } from "../middlewares/auth.middleware.js";
-import { get } from "mongoose";
+// import { get } from "mongoose";
 
 const router = Router()
 

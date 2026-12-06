@@ -3,11 +3,12 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import jwt from "jsonwebtoken";
 import { User} from "../models/user.model.js";
 
-export const veriftJWT = asyncHandler( async(req, _, next) => {  // if res is empty we can use _  instead of res
+export const veriftJWT = asyncHandler( 
+    async(req, _, next) => {  // if res is empty we can use _  instead of res
     try {
         const token = req.cookies?.accessToken || req.header("Authorization")?.replace("Bearer ", "")
 
-        console.log(token);
+        // console.log(token);
         if(!token){
             throw new ApiError(401, "Unauthorize request")
         }
