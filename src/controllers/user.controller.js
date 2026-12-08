@@ -201,8 +201,8 @@ const refreshAccessToken = asyncHandler( async(req, res) => {
      return res
      .status(200)
      .cookie("accessToken", accessToken, options)
-     .cookie("refreshToken", newrefreshToken, options)
-     .json(new ApiResponse(200,{ accessToken, refreshToken: newrefreshToken },"Access token refreshed successfully"))
+     .cookie("refreshToken", newRefreshToken, options)
+     .json(new ApiResponse(200,{ accessToken, refreshToken: newRefreshToken },"Access token refreshed successfully"))
    } catch (error) {
      throw new ApiError(401, error?.message || "Invalid refresh token")
    }
@@ -405,7 +405,7 @@ const getUserChannelProfile = asyncHandler(async(req, res) => {
             $project: {
                 fullName: 1,
                 username: 1,
-                subcribersCount: 1,
+                subscribersCount: 1,
                 channelsSubscribedToCount: 1,
                 isSubscribed: 1,
                 avatar: 1,
