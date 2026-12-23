@@ -2,6 +2,7 @@ import fs from "fs";
 import mongoose from "mongoose";
 import { Video } from "../models/video.model.js";
 import { User } from "../models/user.model.js";
+import { Comment } from "../models/comment.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -226,6 +227,7 @@ const deleteVideo = asyncHandler(async (req, res) => {
     const video = await getOwnedVideo(req.params.videoId, req.user._id);
 
     await Video.findByIdAndDelete(video._id);
+    await Comment.deleteMany({ video: video._id });
 
     // remove it from everyone's watch history
     await User.updateMany(
