@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Video } from "../models/video.model.js";
 import { User } from "../models/user.model.js";
 import { Comment } from "../models/comment.model.js";
+import { Like } from "../models/like.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -156,9 +157,17 @@ const getVideoById = asyncHandler(async (req, res) => {
         $addToSet: { watchHistory: videoId }
     });
 
+        // the watch page needs the like count and whether this user liked it
+    const likesCount = await Like.countDocuments({ video: videoId });
+    const isLiked = Boolean(await Like.exists({ video: videoId, likedBy: req.user._id }));
+
     return res
         .status(200)
-        .json(new ApiResponse(200, updatedVideo, "Video fetched successfully"));
+        .json(new ApiResponse(
+            200,
+            { ...updatedVideo.toObject(), likesCount, isLiked },
+            "Video fetched successfully"
+        ));
 });
 
 // find a video and make sure the logged-in user owns it
@@ -227,6 +236,11 @@ const deleteVideo = asyncHandler(async (req, res) => {
     const video = await getOwnedVideo(req.params.videoId, req.user._id);
 
     await Video.findByIdAndDelete(video._id);
+    // remove the video's comments, and all likes on the video and those comments
+    const commentIds = await Comment.distinct("_id", { video: video._id });
+    await Like.deleteMany({
+        $or: [{ video: video._id }, { comment: { $in: commentIds } }]
+    });
     await Comment.deleteMany({ video: video._id });
 
     // remove it from everyone's watch history
