@@ -4,12 +4,12 @@ import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2";
 const videoSchema = new Schema(
     {
         videoFile: {
-            type: String, // cloudinary url will be used
-            required: true
+            url: { type: String, required: true },       // cloudinary url
+            public_id: { type: String, required: true }  // used to delete from cloudinary
         },
         thumbnail: {
-            type: String, // cloudinary url will be used
-            required: true
+            url: { type: String, required: true },       // cloudinary url
+            public_id: { type: String, required: true }  // used to delete from cloudinary
         },
         title: {
             type: String, // cloudinary url will be used
@@ -33,7 +33,8 @@ const videoSchema = new Schema(
         },
         owner: {
             type: Schema.Types.ObjectId,
-            ref: "User"
+            ref: "User",
+            required: true
         }
     },{timestamps: true}
 )

@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
-import { log } from 'console';
-import { response } from 'express';
+// import { log } from 'console';
+// import { response } from 'express';
 import fs from 'fs'  // fs-file system module->to handle files in nodejs-> read, write, delete files
 
 // we will create a function which will upload file to cloudinary and will return the url of that file 
@@ -34,17 +34,19 @@ import fs from 'fs'  // fs-file system module->to handle files in nodejs-> read,
 }
      }
 
-     const deleteFromCloudinary = async (public_id) => {
+     const deleteFromCloudinary = async (public_id, resourceType = "image") => {
         try{
             if(!public_id) return null;
-            const response = await cloudinary.uploader.destroy(public_id);
-            console.log("File deleted from Cloudinary");
-            return response;
+            const response = await cloudinary.uploader.destroy(public_id, {
+                 resource_type: resourceType
+           });
+           console.log("File deleted from Cloudinary");
+           return response;
         }catch(error){
-            console.log("Error while deleting file from Cloudinary", error);
-            return null;
-        }
-     }
+        console.log("Error while deleting file from Cloudinary", error);
+        return null;
+   }
+}
 
      export { uploadOnCloudinary, deleteFromCloudinary };
          
