@@ -66,10 +66,10 @@ const registerUser = asyncHandler( async(req, res) => {
     const user =await User.create({
         fullName,
         avatar: {
-            url: avatar.url,
+            url: avatar.secure_url,
             public_id: avatar.public_id
         },
-        coverImage: coverImage?.url || "",
+        coverImage: coverImage?.secure_url || "",
         email,
         password,
         username: username.toLowerCase()
@@ -210,6 +210,9 @@ const refreshAccessToken = asyncHandler( async(req, res) => {
 
 const changeCurrentUserPassword = asyncHandler( async(req, res) => {
     const { oldPassword, newPassword } = req.body
+        if(!oldPassword || !newPassword?.trim()){
+        throw new ApiError(400, "Old password and new password are required")
+    }
 
     // if i have to apply confirm password then
     // const { oldPassword, newPassword, confirmPassword } = req.body
@@ -244,6 +247,11 @@ const updateAccountDetails = asyncHandler(async(req, res) =>{
         throw new ApiError(400, "All fields are required")
     }
 
+        const emailTaken = await User.exists({ email: email.toLowerCase(), _id: { $ne: req.user._id } })
+    if(emailTaken){
+        throw new ApiError(409, "This email is already used by another account")
+    }
+
     const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
@@ -269,7 +277,7 @@ const updateUserAvatar = asyncHandler(async(req, res) =>{
 
     const avatar = await uploadOnCloudinary(avatarLocalPath)
 
-    if(!avatar.url){
+    if(!avatar?.url){
         throw new ApiError(400, "Error in uploading avatar image")
     }
 
@@ -284,7 +292,7 @@ const updateUserAvatar = asyncHandler(async(req, res) =>{
         {
             $set: {
                 avatar: {
-                    url: avatar.url,
+                    url: avatar.secure_url,
                     public_id: avatar.public_id
                 }
             }
@@ -344,7 +352,7 @@ const updateUserCoverImage = asyncHandler(async(req, res) =>{
         req.user?._id,
         {
             $set: {
-                coverImage: coverImage.url
+                coverImage: coverImage.secure_url
             }
         },
         {new: true}

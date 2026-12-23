@@ -26,8 +26,10 @@ export const veriftJWT = asyncHandler(
         req.user = user;
         next()  // next middleware
     } catch (error) {
-        throw new ApiError(401, error?.message || "Invalid access token");
-        
+        if (error instanceof jwt.JsonWebTokenError) {
+            throw new ApiError(401, error.message || "Invalid access token");
+        }
+        throw error;   // our own 401s, or a real server problem (500)
     }
     
 

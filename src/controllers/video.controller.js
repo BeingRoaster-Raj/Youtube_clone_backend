@@ -4,6 +4,7 @@ import { Video } from "../models/video.model.js";
 import { User } from "../models/user.model.js";
 import { Comment } from "../models/comment.model.js";
 import { Like } from "../models/like.model.js";
+import { Playlist } from "../models/playlist.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -241,6 +242,7 @@ const deleteVideo = asyncHandler(async (req, res) => {
     await Like.deleteMany({
         $or: [{ video: video._id }, { comment: { $in: commentIds } }]
     });
+    await deleteFromCloudinary(video.videoFile.public_id, "video"); 
     await Comment.deleteMany({ video: video._id });
 
     // remove it from everyone's watch history
@@ -249,7 +251,11 @@ const deleteVideo = asyncHandler(async (req, res) => {
         { $pull: { watchHistory: video._id } }
     );
 
-    await deleteFromCloudinary(video.videoFile.public_id, "video");
+    // remove it from every playlist
+    await Playlist.updateMany(
+        { videos: video._id },
+        { $pull: { videos: video._id } }
+    );
     await deleteFromCloudinary(video.thumbnail.public_id);
 
     return res
