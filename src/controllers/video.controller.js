@@ -79,7 +79,9 @@ const getAllVideos = asyncHandler(async (req, res) => {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
 
-    const match = { isPublished: true };   // hide unpublished videos
+    // const match = { isPublished: true };   // hide unpublished videos
+        // owners also see their own hidden videos
+    const match = String(req.user._id) === userId ? {} : { isPublished: true };
 
     if (query) {
         // treat special characters like ( or * as normal text
